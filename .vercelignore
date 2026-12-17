@@ -1,0 +1,7 @@
+.github
+.git
+.gitignore
+.vercel
+.env
+.env*
+README.md

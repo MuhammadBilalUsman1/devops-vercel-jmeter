@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps CI/CD — Auto Deploy to Vercel</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div class="badge">
+        <span class="dot"></span>
+        CI/CD Pipeline Active
+      </div>
+      <h1>GitHub Actions by Muhammad Bilal Usman &rarr; Vercel</h1>
+      <p class="subtitle">
+        Every <code>git push</code> to the <code>main</code> branch automatically
+        triggers the GitHub Actions workflow and deploys this HTML &amp; CSS site to Vercel.
+      </p>
+
+      <div class="pipeline">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div>
+            <strong>Code Push</strong>
+            <p>Push changes from local terminal to GitHub by STUDENT -> Muhammad Bilal Usman L1F22BSCS0268</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div>
+            <strong>GitHub Actions</strong>
+            <p>Workflow triggers automatically via <code>deploy.yml</code></p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div>
+            <strong>Vercel Live</strong>
+            <p>Uses encrypted GitHub Secrets to deploy live</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span>Version: <strong>v1.0</strong></span>
+        <span>Deployed via GitHub Actions</span>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,90 @@
+name: Deploy HTML CSS Site to Vercel and Run JMeter Load Test
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy_url: ${{ steps.vercel_deploy.outputs.url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify HTML and CSS files
+        run: |
+          test -f index.html
+          test -f styles.css
+          echo "Found index.html and styles.css"
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel Environment Information
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Project Artifacts
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy Project Artifacts to Vercel
+        id: vercel_deploy
+        run: |
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }})
+          echo "Deployed URL: $DEPLOY_URL"
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+
+  load-test:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Apache JMeter
+        run: |
+          wget -q https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz
+          tar -xzf apache-jmeter-5.6.3.tgz
+          echo "$PWD/apache-jmeter-5.6.3/bin" >> "$GITHUB_PATH"
+
+      - name: Run JMeter Load Test against Vercel Deployment
+        run: |
+          TARGET_URL="${{ needs.deploy.outputs.deploy_url }}"
+          TARGET_HOST=$(echo "$TARGET_URL" | sed -E 's|^https?://||' | cut -d'/' -f1)
+          echo "Load testing host: $TARGET_HOST"
+          jmeter -n -t loadtest.jmx \
+            -Jtarget_protocol=https \
+            -Jtarget_host="$TARGET_HOST" \
+            -Jtarget_port=443 \
+            -Jthreads=10 \
+            -Jrampup=5 \
+            -Jloops=5 \
+            -l results.jtl \
+            -e -o jmeter-report
+
+      - name: Summarize Load Test Results
+        run: |
+          echo "=== JMeter Results Summary ==="
+          head -n 20 results.jtl
+          FAILS=$(awk -F',' 'NR>1 && $8=="false" {count++} END {print count+0}' results.jtl)
+          echo "Failed requests: $FAILS"
+          if [ "$FAILS" -gt 0 ]; then
+            echo "Some load test requests failed!"
+            exit 1
+          fi
+
+      - name: Upload JMeter HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-load-test-report
+          path: |
+            results.jtl
+            jmeter-report/
